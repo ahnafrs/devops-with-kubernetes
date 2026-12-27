@@ -1,11 +1,11 @@
 # Todo App
 
-Serves an HTML page displaying a random image from Lorem Picsum (`https://picsum.photos/1200`) cached for 10 minutes on a PersistentVolume (`todo-pv` / `todo-image-claim`).
+Serves a Todo App UI with a 10-minute cached image from Lorem Picsum on a PersistentVolume, a 140-character max todo input field, a Send button, and a hardcoded list of todos.
 
 ## Build & Push
 ```bash
-docker build -t ahnafrs/todo-app:1.12 .
-docker push ahnafrs/todo-app:1.12
+docker build -t ahnafrs/todo-app:1.13 .
+docker push ahnafrs/todo-app:1.13
 ```
 
 ## Deploy to Kubernetes

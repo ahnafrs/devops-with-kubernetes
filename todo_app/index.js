@@ -43,22 +43,44 @@ const isImageExpired = () => {
   }
 };
 
+const hardcodedTodos = [
+  'Learn Kubernetes basics',
+  'Deploy application to cluster',
+  'Configure persistent volumes',
+];
+
 const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && req.url === '/') {
+    const todoItemsHtml = hardcodedTodos
+      .map((todo) => `<li>${todo}</li>`)
+      .join('');
+
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(`<!DOCTYPE html>
 <html>
   <head>
     <title>Todo App</title>
     <style>
-      body { font-family: Arial, sans-serif; text-align: center; margin: 40px auto; max-width: 600px; }
-      img { width: 380px; height: 380px; object-fit: cover; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
-      footer { margin-top: 20px; color: #666; font-size: 14px; }
+      body { font-family: Arial, sans-serif; text-align: center; margin: 40px auto; max-width: 650px; padding: 0 16px; }
+      img { width: 220px; height: 220px; object-fit: cover; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); margin-bottom: 24px; }
+      .todo-form { display: flex; justify-content: center; gap: 10px; margin-bottom: 24px; }
+      .todo-form input { width: 340px; padding: 10px 12px; border: 2px solid #4caf50; border-radius: 6px; font-size: 14px; outline: none; }
+      .todo-form button { padding: 10px 20px; background: #4caf50; color: #fff; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; }
+      .todo-form button:hover { background: #43a047; }
+      ul { list-style: none; padding: 0; text-align: left; }
+      li { background: #f9f9f9; border: 1px solid #e0e0e0; border-left: 4px solid #4caf50; padding: 14px 16px; margin-bottom: 10px; border-radius: 4px; }
+      footer { margin-top: 24px; color: #666; font-size: 14px; }
     </style>
   </head>
   <body>
     <h1>Todo App</h1>
     <img src="/image" alt="Random cached picture" />
+    <form class="todo-form" onsubmit="event.preventDefault();">
+      <input type="text" maxlength="140" placeholder="Enter a new todo (max 140 characters)" />
+      <button type="submit">Send</button>
+    </form>
+    <h2>Todos</h2>
+    <ul>${todoItemsHtml}</ul>
     <footer>DevOps with Kubernetes 2026</footer>
   </body>
 </html>`);
