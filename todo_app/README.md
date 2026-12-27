@@ -8,9 +8,9 @@ docker build -t ahnafrs/todo-app:1.2 .
 docker push ahnafrs/todo-app:1.2
 ```
 
-## Deploy to Kubernetes
+## Deploy to Kubernetes (Declarative)
 ```bash
-kubectl create deployment todo-app --image=ahnafrs/todo-app:1.2
+kubectl apply -f manifests/deployment.yaml
 kubectl get pods
-kubectl logs <pod-name>
+kubectl logs deployment/todo-app-dep
 ```
