@@ -1,16 +1,17 @@
 # Todo App
 
-A simple web server that reads the `PORT` environment variable, logs `Server started in port NNNN` on startup, and serves an HTML page at `GET /`.
+Serves an HTML page displaying a random image from Lorem Picsum (`https://picsum.photos/1200`) cached for 10 minutes on a PersistentVolume (`todo-pv` / `todo-image-claim`).
 
 ## Build & Push
 ```bash
-docker build -t ahnafrs/todo-app:1.5 .
-docker push ahnafrs/todo-app:1.5
+docker build -t ahnafrs/todo-app:1.12 .
+docker push ahnafrs/todo-app:1.12
 ```
 
-## Deploy with Ingress
+## Deploy to Kubernetes
 ```bash
+docker exec k3d-k3s-default-agent-0 mkdir -p /tmp/kube-todo
+kubectl apply -f ../persistent_volumes/todo-pv.yaml
 kubectl apply -f manifests
-kubectl get svc,ing,pods
 ```
-Access the app at `http://localhost:8081`.
+Access via `http://localhost:8081/`.
