@@ -8,9 +8,9 @@ docker build -t ahnafrs/todo-app:1.5 .
 docker push ahnafrs/todo-app:1.5
 ```
 
-## Deploy & Access with Port-Forward
+## Deploy with Ingress
 ```bash
-kubectl apply -f manifests/deployment.yaml
-kubectl port-forward deployment/todo-app-dep 3003:3000
+kubectl apply -f manifests
+kubectl get svc,ing,pods
 ```
-Then open `http://localhost:3003` in a browser.
+Access the app at `http://localhost:8081`.
