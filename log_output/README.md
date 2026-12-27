@@ -8,9 +8,9 @@ docker build -t ahnafrs/log-output:1.1 .
 docker push ahnafrs/log-output:1.1
 ```
 
-## Deploy to Kubernetes
+## Deploy to Kubernetes (Declarative)
 ```bash
-kubectl create deployment log-output --image=ahnafrs/log-output:1.1
+kubectl apply -f manifests/deployment.yaml
 kubectl get pods
-kubectl logs -f <pod-name>
+kubectl logs -f deployment/log-output-dep
 ```
