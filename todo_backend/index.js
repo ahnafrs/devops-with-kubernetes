@@ -1,6 +1,11 @@
 const http = require('http');
 
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT;
+const MAX_TODO_LENGTH = Number(process.env.MAX_TODO_LENGTH);
+
+if (!PORT || !MAX_TODO_LENGTH) {
+  throw new Error('Missing required environment variables from ConfigMap');
+}
 
 let nextId = 4;
 const todos = [
@@ -30,9 +35,9 @@ const server = http.createServer((req, res) => {
           res.end(JSON.stringify({ error: 'Todo text is required' }));
           return;
         }
-        if (text.length > 140) {
+        if (text.length > MAX_TODO_LENGTH) {
           res.writeHead(400, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ error: 'Todo must be at most 140 characters' }));
+          res.end(JSON.stringify({ error: `Todo must be at most ${MAX_TODO_LENGTH} characters` }));
           return;
         }
         const newTodo = { id: nextId++, text };

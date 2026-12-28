@@ -2,14 +2,23 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const PORT = process.env.PORT || 3000;
-const dir = '/usr/src/app/files';
-const imagePath = path.join(dir, 'image.jpg');
-const tempPath = path.join(dir, 'image.tmp');
-const metaPath = path.join(dir, 'image_timestamp.txt');
-const CACHE_MS = 10 * 60 * 1000;
+const PORT = process.env.PORT;
+const IMAGE_DIR = process.env.IMAGE_DIR;
+const IMAGE_URL = process.env.IMAGE_URL;
+const IMAGE_CACHE_MINUTES = Number(process.env.IMAGE_CACHE_MINUTES);
+const TODOS_API_URL = process.env.TODOS_API_URL;
+const MAX_TODO_LENGTH = Number(process.env.MAX_TODO_LENGTH);
 
-fs.mkdirSync(dir, { recursive: true });
+if (!PORT || !IMAGE_DIR || !IMAGE_URL || !IMAGE_CACHE_MINUTES || !TODOS_API_URL || !MAX_TODO_LENGTH) {
+  throw new Error('Missing required environment variables from ConfigMap');
+}
+
+const CACHE_MS = IMAGE_CACHE_MINUTES * 60 * 1000;
+const imagePath = path.join(IMAGE_DIR, 'image.jpg');
+const tempPath = path.join(IMAGE_DIR, 'image.tmp');
+const metaPath = path.join(IMAGE_DIR, 'image_timestamp.txt');
+
+fs.mkdirSync(IMAGE_DIR, { recursive: true });
 
 let isDownloading = false;
 
@@ -17,7 +26,7 @@ const downloadImage = async () => {
   if (isDownloading) return;
   isDownloading = true;
   try {
-    const response = await fetch('https://picsum.photos/1200');
+    const response = await fetch(IMAGE_URL);
     if (!response.ok) {
       throw new Error(`Image fetch failed: ${response.status}`);
     }
@@ -66,13 +75,14 @@ const server = http.createServer(async (req, res) => {
     <h1>Todo App</h1>
     <img src="/image" alt="Random cached picture" />
     <form class="todo-form" id="todo-form">
-      <input type="text" id="todo-input" maxlength="140" placeholder="Enter a new todo (max 140 characters)" required />
+      <input type="text" id="todo-input" maxlength="${MAX_TODO_LENGTH}" placeholder="Enter a new todo (max ${MAX_TODO_LENGTH} characters)" required />
       <button type="submit">Send</button>
     </form>
     <h2>Todos</h2>
     <ul id="todo-list"></ul>
     <footer>DevOps with Kubernetes 2026</footer>
     <script>
+      const TODOS_API_URL = ${JSON.stringify(TODOS_API_URL)};
       const listEl = document.getElementById('todo-list');
       const formEl = document.getElementById('todo-form');
       const inputEl = document.getElementById('todo-input');
@@ -87,7 +97,7 @@ const server = http.createServer(async (req, res) => {
       };
 
       const loadTodos = async () => {
-        const res = await fetch('/todos');
+        const res = await fetch(TODOS_API_URL);
         const todos = await res.json();
         renderTodos(todos);
       };
@@ -96,7 +106,7 @@ const server = http.createServer(async (req, res) => {
         e.preventDefault();
         const text = inputEl.value.trim();
         if (!text) return;
-        const res = await fetch('/todos', {
+        const res = await fetch(TODOS_API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text }),
