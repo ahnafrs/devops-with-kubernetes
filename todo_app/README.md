@@ -1,16 +1,13 @@
 # Todo App
 
-Frontend service serving the Todo App UI and 10-minute cached image on a PersistentVolume. Fetches and creates todos via `todo_backend` (`/todos`) routed through the shared Ingress.
-
-## Build & Push
-```bash
-docker build -t ahnafrs/todo-app:2.2 .
-docker push ahnafrs/todo-app:2.2
-```
+Runs in the `project` namespace alongside `todo_backend`.
 
 ## Deploy to Kubernetes
 ```bash
+kubectl create namespace project
+kubectl apply -f ../persistent_volumes/todo-pv.yaml
 kubectl apply -f ../todo_backend/manifests
 kubectl apply -f manifests
+kubectl get all,ing,pvc -n project
 ```
 Access via `http://localhost:8081/`.
