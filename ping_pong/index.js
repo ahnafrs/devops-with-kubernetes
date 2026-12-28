@@ -1,26 +1,69 @@
 const http = require('http');
+const { Pool } = require('pg');
 
 const PORT = process.env.PORT || 3000;
-let counter = 0;
+const DATABASE_URL = process.env.DATABASE_URL;
 
-const server = http.createServer((req, res) => {
-  if (req.method === 'GET' && (req.url === '/pingpong' || req.url === '/pingpong/')) {
-    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end(`pong ${counter}`);
-    counter += 1;
-    return;
+if (!DATABASE_URL) {
+  throw new Error('DATABASE_URL environment variable is required');
+}
+
+const pool = new Pool({ connectionString: DATABASE_URL });
+
+const initDb = async () => {
+  while (true) {
+    try {
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS pings (
+          id INTEGER PRIMARY KEY,
+          count INTEGER NOT NULL
+        );
+      `);
+      await pool.query(`
+        INSERT INTO pings (id, count)
+        VALUES (1, 0)
+        ON CONFLICT (id) DO NOTHING;
+      `);
+      console.log('Connected to Postgres and initialized pings table');
+      return;
+    } catch (err) {
+      console.error('Waiting for Postgres...', err.message);
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
   }
+};
 
-  if (req.method === 'GET' && (req.url === '/pings' || req.url === '/pings/')) {
-    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end(String(counter));
-    return;
+const server = http.createServer(async (req, res) => {
+  try {
+    if (req.method === 'GET' && (req.url === '/pingpong' || req.url === '/pingpong/')) {
+      const result = await pool.query(
+        'UPDATE pings SET count = count + 1 WHERE id = 1 RETURNING count'
+      );
+      const newCount = result.rows[0].count;
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end(`pong ${newCount - 1}`);
+      return;
+    }
+
+    if (req.method === 'GET' && (req.url === '/pings' || req.url === '/pings/')) {
+      const result = await pool.query('SELECT count FROM pings WHERE id = 1');
+      const count = result.rows[0] ? result.rows[0].count : 0;
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end(String(count));
+      return;
+    }
+
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    res.end('Not Found');
+  } catch (err) {
+    console.error('Database query error:', err.message);
+    res.writeHead(500, { 'Content-Type': 'text/plain' });
+    res.end('Database error');
   }
-
-  res.writeHead(404, { 'Content-Type': 'text/plain' });
-  res.end('Not Found');
 });
 
-server.listen(PORT, () => {
-  console.log(`Server started in port ${PORT}`);
+initDb().then(() => {
+  server.listen(PORT, () => {
+    console.log(`Server started in port ${PORT}`);
+  });
 });

@@ -15,7 +15,12 @@ spec:
     spec:
       containers:
         - name: ping-pong
-          image: ahnafrs/ping-pong:2.1
+          image: ahnafrs/ping-pong:2.7
           env:
             - name: PORT
               value: "3000"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: ping-pong-postgres-secret
+                  key: DATABASE_URL
