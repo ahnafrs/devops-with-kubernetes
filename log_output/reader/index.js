@@ -3,19 +3,21 @@ const fs = require('fs');
 const path = require('path');
 
 const PORT = process.env.PORT || 3000;
-const dir = '/usr/src/app/files';
-const logPath = path.join(dir, 'log.txt');
-const pongsPath = path.join(dir, 'pongs.txt');
+const PING_PONG_URL = process.env.PING_PONG_URL || 'http://ping-pong-svc:2345/pings';
+const logPath = path.join('/usr/src/app/files', 'log.txt');
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && (req.url === '/' || req.url === '/status')) {
     try {
       const logContent = fs.readFileSync(logPath, 'utf8').trim();
       let pongs = '0';
       try {
-        pongs = fs.readFileSync(pongsPath, 'utf8').trim() || '0';
+        const response = await fetch(PING_PONG_URL);
+        if (response.ok) {
+          pongs = (await response.text()).trim();
+        }
       } catch (e) {
-        pongs = '0';
+        console.error('Failed to fetch pongs:', e.message);
       }
       res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end(`${logContent}.\nPing / Pongs: ${pongs}`);

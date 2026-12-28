@@ -14,3 +14,4 @@
 - [1.11](https://github.com/ahnafrs/devops-with-kubernetes/tree/1.11/log_output)
 - [1.12](https://github.com/ahnafrs/devops-with-kubernetes/tree/1.12/todo_app)
 - [1.13](https://github.com/ahnafrs/devops-with-kubernetes/tree/1.13/todo_app)
+- [2.1](https://github.com/ahnafrs/devops-with-kubernetes/tree/2.1/log_output)

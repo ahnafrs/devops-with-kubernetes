@@ -12,16 +12,9 @@ spec:
       labels:
         app: ping-pong
     spec:
-      volumes:
-        - name: shared-storage
-          persistentVolumeClaim:
-            claimName: shared-claim
       containers:
         - name: ping-pong
-          image: ahnafrs/ping-pong:1.11
+          image: ahnafrs/ping-pong:2.1
           env:
             - name: PORT
               value: "3000"
-          volumeMounts:
-            - name: shared-storage
-              mountPath: /usr/src/app/files

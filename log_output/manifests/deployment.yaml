@@ -13,20 +13,21 @@ spec:
         app: log-output
     spec:
       volumes:
-        - name: shared-storage
-          persistentVolumeClaim:
-            claimName: shared-claim
+        - name: shared-log
+          emptyDir: {}
       containers:
         - name: log-output-writer
           image: ahnafrs/log-output-writer:1.10
           volumeMounts:
-            - name: shared-storage
+            - name: shared-log
               mountPath: /usr/src/app/files
         - name: log-output-reader
-          image: ahnafrs/log-output-reader:1.11
+          image: ahnafrs/log-output-reader:2.1
           env:
             - name: PORT
               value: "3000"
+            - name: PING_PONG_URL
+              value: "http://ping-pong-svc:2345/pings"
           volumeMounts:
-            - name: shared-storage
+            - name: shared-log
               mountPath: /usr/src/app/files
