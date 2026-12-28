@@ -31,13 +31,16 @@ const initDb = async () => {
 };
 
 const server = http.createServer(async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`[${timestamp}] Incoming request: ${req.method} ${req.url}`);
+
   if (req.method === 'GET' && (req.url === '/todos' || req.url === '/todos/')) {
     try {
       const result = await pool.query('SELECT id, text, done FROM todos ORDER BY id ASC');
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify(result.rows));
     } catch (err) {
-      console.error('Error fetching todos:', err.message);
+      console.error(`[${timestamp}] Error fetching todos:`, err.message);
       res.writeHead(500, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: 'Database error' }));
     }
@@ -53,12 +56,18 @@ const server = http.createServer(async (req, res) => {
       try {
         const parsed = JSON.parse(body || '{}');
         const text = String(parsed.text || parsed.content || '').trim();
+        console.log(`[${timestamp}] POST /todos payload (length=${text.length}): "${text}"`);
+
         if (!text) {
+          console.warn(`[${timestamp}] REJECTED todo: empty text`);
           res.writeHead(400, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ error: 'Todo text is required' }));
           return;
         }
         if (text.length > MAX_TODO_LENGTH) {
+          console.warn(
+            `[${timestamp}] REJECTED todo (length=${text.length} > ${MAX_TODO_LENGTH}): "${text}"`
+          );
           res.writeHead(400, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ error: `Todo must be at most ${MAX_TODO_LENGTH} characters` }));
           return;
@@ -68,11 +77,11 @@ const server = http.createServer(async (req, res) => {
           [text]
         );
         const newTodo = result.rows[0];
-        console.log('Created todo:', newTodo);
+        console.log(`[${timestamp}] CREATED todo id=${newTodo.id}: "${newTodo.text}"`);
         res.writeHead(201, { 'Content-Type': 'application/json; charset=utf-8' });
         res.end(JSON.stringify(newTodo));
       } catch (err) {
-        console.error('Error creating todo:', err.message);
+        console.error(`[${timestamp}] Error creating todo:`, err.message);
         res.writeHead(400, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ error: 'Invalid request or database error' }));
       }
