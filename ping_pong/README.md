@@ -1,14 +1,11 @@
 # Ping-Pong Application
 
-Responds with `pong <counter>` on `GET /pingpong` (incrementing an in-memory counter) and returns the current counter on `GET /pings` for inter-pod HTTP communication with `log_output`.
-
-## Build & Push
-```bash
-docker build -t ahnafrs/ping-pong:2.1 .
-docker push ahnafrs/ping-pong:2.1
-```
+Runs in the `exercises` namespace and communicates with `log_output` over HTTP (`GET /pings`).
 
 ## Deploy to Kubernetes
 ```bash
+kubectl create namespace exercises
 kubectl apply -f manifests
+kubectl get all -n exercises
 ```
+Access via `http://localhost:8081/pingpong`.
