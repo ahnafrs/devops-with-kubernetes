@@ -1,16 +1,16 @@
 # Log Output
 
-- `log-output-writer`: writes `<timestamp>: <uuid>` every 5 seconds to an `emptyDir` volume.
-- `log-output-reader`: reads the timestamp/UUID and fetches the pong count over HTTP from `http://ping-pong-svc:2345/pings`.
+Runs in the `exercises` namespace and reads `information.txt` (mounted as a volume) and `MESSAGE` (env variable) from ConfigMap `log-output-config`.
 
 ## Build & Push
 ```bash
-docker build -t ahnafrs/log-output-reader:2.1 ./reader
-docker push ahnafrs/log-output-reader:2.1
+docker build -t ahnafrs/log-output-reader:2.5 ./reader
+docker push ahnafrs/log-output-reader:2.5
 ```
 
 ## Deploy to Kubernetes
 ```bash
 kubectl apply -f manifests
+kubectl get cm,all,ing -n exercises
 ```
 Access via `http://localhost:8081/`.

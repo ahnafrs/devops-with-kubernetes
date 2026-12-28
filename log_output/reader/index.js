@@ -4,12 +4,21 @@ const path = require('path');
 
 const PORT = process.env.PORT || 3000;
 const PING_PONG_URL = process.env.PING_PONG_URL || 'http://ping-pong-svc:2345/pings';
+const MESSAGE = process.env.MESSAGE || '';
 const logPath = path.join('/usr/src/app/files', 'log.txt');
+const infoPath = path.join('/usr/src/app/config', 'information.txt');
 
 const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && (req.url === '/' || req.url === '/status')) {
     try {
       const logContent = fs.readFileSync(logPath, 'utf8').trim();
+      let fileContent = '';
+      try {
+        fileContent = fs.readFileSync(infoPath, 'utf8').trim();
+      } catch (e) {
+        fileContent = 'file not found';
+      }
+
       let pongs = '0';
       try {
         const response = await fetch(PING_PONG_URL);
@@ -19,8 +28,16 @@ const server = http.createServer(async (req, res) => {
       } catch (e) {
         console.error('Failed to fetch pongs:', e.message);
       }
+
+      const output = [
+        `file content: ${fileContent}`,
+        `env variable: MESSAGE=${MESSAGE}`,
+        `${logContent}.`,
+        `Ping / Pongs: ${pongs}`,
+      ].join('\n');
+
       res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end(`${logContent}.\nPing / Pongs: ${pongs}`);
+      res.end(output);
     } catch (err) {
       res.writeHead(503, { 'Content-Type': 'text/plain' });
       res.end('Waiting for log file...');
