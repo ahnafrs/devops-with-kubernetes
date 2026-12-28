@@ -1,23 +1,46 @@
 const http = require('http');
+const { Pool } = require('pg');
 
 const PORT = process.env.PORT;
 const MAX_TODO_LENGTH = Number(process.env.MAX_TODO_LENGTH);
+const DATABASE_URL = process.env.DATABASE_URL;
 
-if (!PORT || !MAX_TODO_LENGTH) {
-  throw new Error('Missing required environment variables from ConfigMap');
+if (!PORT || !MAX_TODO_LENGTH || !DATABASE_URL) {
+  throw new Error('Missing required environment variables (PORT, MAX_TODO_LENGTH, DATABASE_URL)');
 }
 
-let nextId = 4;
-const todos = [
-  { id: 1, text: 'Learn Kubernetes basics' },
-  { id: 2, text: 'Deploy application to cluster' },
-  { id: 3, text: 'Configure persistent volumes' },
-];
+const pool = new Pool({ connectionString: DATABASE_URL });
 
-const server = http.createServer((req, res) => {
+const initDb = async () => {
+  while (true) {
+    try {
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS todos (
+          id SERIAL PRIMARY KEY,
+          text VARCHAR(140) NOT NULL,
+          done BOOLEAN NOT NULL DEFAULT FALSE
+        );
+      `);
+      console.log('Connected to Postgres and initialized todos table');
+      return;
+    } catch (err) {
+      console.error('Waiting for Postgres...', err.message);
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
+  }
+};
+
+const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && (req.url === '/todos' || req.url === '/todos/')) {
-    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-    res.end(JSON.stringify(todos));
+    try {
+      const result = await pool.query('SELECT id, text, done FROM todos ORDER BY id ASC');
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(result.rows));
+    } catch (err) {
+      console.error('Error fetching todos:', err.message);
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Database error' }));
+    }
     return;
   }
 
@@ -26,7 +49,7 @@ const server = http.createServer((req, res) => {
     req.on('data', (chunk) => {
       body += chunk.toString();
     });
-    req.on('end', () => {
+    req.on('end', async () => {
       try {
         const parsed = JSON.parse(body || '{}');
         const text = String(parsed.text || parsed.content || '').trim();
@@ -40,14 +63,18 @@ const server = http.createServer((req, res) => {
           res.end(JSON.stringify({ error: `Todo must be at most ${MAX_TODO_LENGTH} characters` }));
           return;
         }
-        const newTodo = { id: nextId++, text };
-        todos.push(newTodo);
+        const result = await pool.query(
+          'INSERT INTO todos (text) VALUES ($1) RETURNING id, text, done',
+          [text]
+        );
+        const newTodo = result.rows[0];
         console.log('Created todo:', newTodo);
         res.writeHead(201, { 'Content-Type': 'application/json; charset=utf-8' });
         res.end(JSON.stringify(newTodo));
       } catch (err) {
+        console.error('Error creating todo:', err.message);
         res.writeHead(400, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'Invalid JSON body' }));
+        res.end(JSON.stringify({ error: 'Invalid request or database error' }));
       }
     });
     return;
@@ -57,6 +84,8 @@ const server = http.createServer((req, res) => {
   res.end(JSON.stringify({ error: 'Not Found' }));
 });
 
-server.listen(PORT, () => {
-  console.log(`Todo backend started in port ${PORT}`);
+initDb().then(() => {
+  server.listen(PORT, () => {
+    console.log(`Todo backend started in port ${PORT}`);
+  });
 });
