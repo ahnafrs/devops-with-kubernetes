@@ -1,17 +1,16 @@
 # Todo App
 
-Serves a Todo App UI with a 10-minute cached image from Lorem Picsum on a PersistentVolume, a 140-character max todo input field, a Send button, and a hardcoded list of todos.
+Frontend service serving the Todo App UI and 10-minute cached image on a PersistentVolume. Fetches and creates todos via `todo_backend` (`/todos`) routed through the shared Ingress.
 
 ## Build & Push
 ```bash
-docker build -t ahnafrs/todo-app:1.13 .
-docker push ahnafrs/todo-app:1.13
+docker build -t ahnafrs/todo-app:2.2 .
+docker push ahnafrs/todo-app:2.2
 ```
 
 ## Deploy to Kubernetes
 ```bash
-docker exec k3d-k3s-default-agent-0 mkdir -p /tmp/kube-todo
-kubectl apply -f ../persistent_volumes/todo-pv.yaml
+kubectl apply -f ../todo_backend/manifests
 kubectl apply -f manifests
 ```
 Access via `http://localhost:8081/`.

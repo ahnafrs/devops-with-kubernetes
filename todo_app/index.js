@@ -43,18 +43,8 @@ const isImageExpired = () => {
   }
 };
 
-const hardcodedTodos = [
-  'Learn Kubernetes basics',
-  'Deploy application to cluster',
-  'Configure persistent volumes',
-];
-
 const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && req.url === '/') {
-    const todoItemsHtml = hardcodedTodos
-      .map((todo) => `<li>${todo}</li>`)
-      .join('');
-
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(`<!DOCTYPE html>
 <html>
@@ -75,13 +65,50 @@ const server = http.createServer(async (req, res) => {
   <body>
     <h1>Todo App</h1>
     <img src="/image" alt="Random cached picture" />
-    <form class="todo-form" onsubmit="event.preventDefault();">
-      <input type="text" maxlength="140" placeholder="Enter a new todo (max 140 characters)" />
+    <form class="todo-form" id="todo-form">
+      <input type="text" id="todo-input" maxlength="140" placeholder="Enter a new todo (max 140 characters)" required />
       <button type="submit">Send</button>
     </form>
     <h2>Todos</h2>
-    <ul>${todoItemsHtml}</ul>
+    <ul id="todo-list"></ul>
     <footer>DevOps with Kubernetes 2026</footer>
+    <script>
+      const listEl = document.getElementById('todo-list');
+      const formEl = document.getElementById('todo-form');
+      const inputEl = document.getElementById('todo-input');
+
+      const renderTodos = (todos) => {
+        listEl.innerHTML = '';
+        todos.forEach((todo) => {
+          const li = document.createElement('li');
+          li.textContent = todo.text;
+          listEl.appendChild(li);
+        });
+      };
+
+      const loadTodos = async () => {
+        const res = await fetch('/todos');
+        const todos = await res.json();
+        renderTodos(todos);
+      };
+
+      formEl.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const text = inputEl.value.trim();
+        if (!text) return;
+        const res = await fetch('/todos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text }),
+        });
+        if (res.ok) {
+          inputEl.value = '';
+          await loadTodos();
+        }
+      });
+
+      loadTodos();
+    </script>
   </body>
 </html>`);
     return;
