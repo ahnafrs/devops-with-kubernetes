@@ -58,18 +58,21 @@ jobs:
           echo "TODO_APP_IMAGE=$REGISTRY/$PROJECT_ID/$REPOSITORY/todo-app:$BRANCH-$GITHUB_SHA" >> $GITHUB_ENV
           echo "TODO_BACKEND_IMAGE=$REGISTRY/$PROJECT_ID/$REPOSITORY/todo-backend:$BRANCH-$GITHUB_SHA" >> $GITHUB_ENV
           echo "TODO_CRONJOB_IMAGE=$REGISTRY/$PROJECT_ID/$REPOSITORY/todo-cronjob:$BRANCH-$GITHUB_SHA" >> $GITHUB_ENV
+          echo "TODO_BACKUP_IMAGE=$REGISTRY/$PROJECT_ID/$REPOSITORY/todo-backup:$BRANCH-$GITHUB_SHA" >> $GITHUB_ENV
 
       - name: Build images
         run: |
           docker build --tag $TODO_APP_IMAGE ./todo_app
           docker build --tag $TODO_BACKEND_IMAGE ./todo_backend
           docker build --tag $TODO_CRONJOB_IMAGE ./todo_cronjob
+          docker build --tag $TODO_BACKUP_IMAGE ./todo_backup
 
       - name: Publish images
         run: |
           docker push $TODO_APP_IMAGE
           docker push $TODO_BACKEND_IMAGE
           docker push $TODO_CRONJOB_IMAGE
+          docker push $TODO_BACKUP_IMAGE
 
       - name: Set up Kustomize
         uses: imranismail/setup-kustomize@v3
@@ -82,8 +85,9 @@ jobs:
           kustomize edit set image PROJECT/TODO-APP=$TODO_APP_IMAGE
           kustomize edit set image PROJECT/TODO-BACKEND=$TODO_BACKEND_IMAGE
           kustomize edit set image PROJECT/TODO-CRONJOB=$TODO_CRONJOB_IMAGE
+          kustomize edit set image PROJECT/TODO-BACKUP=$TODO_BACKUP_IMAGE
           kustomize build . | kubectl apply -f -
           kubectl rollout status statefulset/todo-postgres-ss -n "$TARGET_NAMESPACE"
           kubectl rollout status deployment/todo-backend-dep -n "$TARGET_NAMESPACE"
           kubectl rollout status deployment/todo-app-dep -n "$TARGET_NAMESPACE"
-          kubectl get gateway,svc,pods -n "$TARGET_NAMESPACE"
+          kubectl get gateway,svc,pods,cronjobs -n "$TARGET_NAMESPACE"

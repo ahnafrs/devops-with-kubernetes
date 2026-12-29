@@ -1,0 +1,33 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup-cronjob
+  namespace: project
+spec:
+  schedule: "0 0 * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          volumes:
+            - name: gcp-key
+              secret:
+                secretName: storage-sa-key
+          containers:
+            - name: postgres-backup
+              image: PROJECT/TODO-BACKUP
+              env:
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: todo-postgres-secret
+                      key: DATABASE_URL
+                - name: GCS_BUCKET
+                  value: "ahnafrs-dwk-backup-519212"
+                - name: GOOGLE_APPLICATION_CREDENTIALS
+                  value: "/secrets/key.json"
+              volumeMounts:
+                - name: gcp-key
+                  mountPath: /secrets
+                  readOnly: true
+          restartPolicy: OnFailure

@@ -13,6 +13,7 @@ resources:
   - todo_backend/manifests/deployment.yaml
   - todo_backend/manifests/service.yaml
   - todo_cronjob/manifests/cronjob.yaml
+  - todo_backup/manifests/cronjob.yaml
 images:
   - name: PROJECT/TODO-APP
     newName: ahnafrs/todo-app
@@ -23,3 +24,6 @@ images:
   - name: PROJECT/TODO-CRONJOB
     newName: ahnafrs/todo-cronjob
     newTag: "2.9"
+  - name: PROJECT/TODO-BACKUP
+    newName: ahnafrs/todo-backup
+    newTag: "3.10"
