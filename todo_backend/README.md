@@ -1,14 +1,11 @@
-# Todo Backend
+# Todo App (Kustomize + GKE)
 
-Runs in the `project` namespace with PostgreSQL persistence, full request/todo logging, and backend validation blocking todos over 140 characters (monitored via Loki & Grafana).
+Deployed to GKE in the `project` namespace via Kustomize (`kustomization.yaml` in repository root) and exposed with Kubernetes Gateway API (`todo-app-gateway`).
 
-## Build & Push
+## Deploy to GKE
 ```bash
-docker build -t ahnafrs/todo-backend:2.10 .
-docker push ahnafrs/todo-backend:2.10
+kubectl create namespace project
+kubectl apply -k ..
+kubectl get gateway todo-app-gateway -n project
 ```
-
-## Deploy to Kubernetes
-```bash
-kubectl apply -f manifests
-```
+Access via `http://<GATEWAY-IP>/`.

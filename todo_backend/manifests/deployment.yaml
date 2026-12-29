@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: todo-backend
-          image: ahnafrs/todo-backend:2.10
+          image: PROJECT/TODO-BACKEND
           envFrom:
             - configMapRef:
                 name: todo-config

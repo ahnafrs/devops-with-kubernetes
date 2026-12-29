@@ -32,6 +32,13 @@ const initDb = async () => {
 
 const server = http.createServer(async (req, res) => {
   const timestamp = new Date().toISOString();
+
+  if (req.method === 'GET' && req.url === '/') {
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('OK');
+    return;
+  }
+
   console.log(`[${timestamp}] Incoming request: ${req.method} ${req.url}`);
 
   if (req.method === 'GET' && (req.url === '/todos' || req.url === '/todos/')) {
