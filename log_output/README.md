@@ -1,10 +1,11 @@
-# Log Output (GKE Ingress)
+# Log Output (GKE Gateway API)
 
-Deployed to GKE in the `exercises` namespace alongside `ping_pong`, exposed via GKE Ingress with `NodePort` services on port 80.
+Exposed on GKE in the `exercises` namespace alongside `ping_pong` using Kubernetes Gateway API (`Gateway` + `HTTPRoute`) with `ClusterIP` services on port 80.
 
 ## Deploy to GKE
 ```bash
+gcloud container clusters update dwk-cluster --location=europe-north1-b --gateway-api=standard
 kubectl apply -f manifests
-kubectl get svc,ing -n exercises
+kubectl get gateway log-output-gateway -n exercises
 ```
-Access `log_output` at `http://<INGRESS-IP>/` and `ping_pong` at `http://<INGRESS-IP>/pingpong`.
+Access `log_output` at `http://<GATEWAY-IP>/` and `ping_pong` at `http://<GATEWAY-IP>/pingpong`.
