@@ -1,16 +1,10 @@
-# Log Output
+# Log Output (GKE Ingress)
 
-Runs in the `exercises` namespace and reads `information.txt` (mounted as a volume) and `MESSAGE` (env variable) from ConfigMap `log-output-config`.
+Deployed to GKE in the `exercises` namespace alongside `ping_pong`, exposed via GKE Ingress with `NodePort` services on port 80.
 
-## Build & Push
-```bash
-docker build -t ahnafrs/log-output-reader:2.5 ./reader
-docker push ahnafrs/log-output-reader:2.5
-```
-
-## Deploy to Kubernetes
+## Deploy to GKE
 ```bash
 kubectl apply -f manifests
-kubectl get cm,all,ing -n exercises
+kubectl get svc,ing -n exercises
 ```
-Access via `http://localhost:8081/`.
+Access `log_output` at `http://<INGRESS-IP>/` and `ping_pong` at `http://<INGRESS-IP>/pingpong`.
