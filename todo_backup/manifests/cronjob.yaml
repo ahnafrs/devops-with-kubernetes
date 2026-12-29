@@ -26,6 +26,13 @@ spec:
                   value: "ahnafrs-dwk-backup-519212"
                 - name: GOOGLE_APPLICATION_CREDENTIALS
                   value: "/secrets/key.json"
+              resources:
+                requests:
+                  cpu: "50m"
+                  memory: "64Mi"
+                limits:
+                  cpu: "250m"
+                  memory: "256Mi"
               volumeMounts:
                 - name: gcp-key
                   mountPath: /secrets
