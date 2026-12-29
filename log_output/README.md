@@ -1,11 +1,10 @@
-# Log Output (GKE Gateway API)
+# Log Output (GKE Gateway API + URLRewrite)
 
-Exposed on GKE in the `exercises` namespace alongside `ping_pong` using Kubernetes Gateway API (`Gateway` + `HTTPRoute`) with `ClusterIP` services on port 80.
+Shares `log-output-gateway` with `ping_pong`. The `HTTPRoute` rewrites `/pingpong` to `/` for `ping-pong-svc` and routes `/` to `log-output-svc`.
 
 ## Deploy to GKE
 ```bash
-gcloud container clusters update dwk-cluster --location=europe-north1-b --gateway-api=standard
-kubectl apply -f manifests
+kubectl apply -f manifests/route.yaml
 kubectl get gateway log-output-gateway -n exercises
 ```
 Access `log_output` at `http://<GATEWAY-IP>/` and `ping_pong` at `http://<GATEWAY-IP>/pingpong`.
