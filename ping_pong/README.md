@@ -1,16 +1,11 @@
-# Ping-Pong Application
+# Ping-Pong Application (GKE)
 
-Runs in the `exercises` namespace and persists the request counter in a PostgreSQL StatefulSet (`postgres-ss` with `local-path` storage).
+Deployed to Google Kubernetes Engine (GKE) in the `exercises` namespace with a PostgreSQL StatefulSet (default GKE storage class) and exposed externally via a `LoadBalancer` Service on port 80.
 
-## Build & Push
+## Deploy to GKE
 ```bash
-docker build -t ahnafrs/ping-pong:2.7 .
-docker push ahnafrs/ping-pong:2.7
-```
-
-## Deploy to Kubernetes
-```bash
+kubectl create namespace exercises
 kubectl apply -f manifests
-kubectl get sts,pvc,all -n exercises
+kubectl get svc -n exercises --watch
 ```
-Access via `http://localhost:8081/pingpong` (and `log_output` at `http://localhost:8081/`).
+Access via `http://<EXTERNAL-IP>/pingpong`.
