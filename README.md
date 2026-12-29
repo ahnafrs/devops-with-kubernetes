@@ -29,3 +29,4 @@
 - [3.3](https://github.com/ahnafrs/devops-with-kubernetes/tree/3.3/log_output)
 - [3.4](https://github.com/ahnafrs/devops-with-kubernetes/tree/3.4/log_output)
 - [3.5](https://github.com/ahnafrs/devops-with-kubernetes/tree/3.5/todo_app)
+- [3.6](https://github.com/ahnafrs/devops-with-kubernetes/tree/3.6/.github/workflows)
