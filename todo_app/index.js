@@ -145,7 +145,13 @@ const server = http.createServer(async (req, res) => {
       .todo-form button { padding: 10px 20px; background: #4caf50; color: #fff; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; }
       .todo-form button:hover { background: #43a047; }
       ul { list-style: none; padding: 0; text-align: left; }
-      li { background: #f9f9f9; border: 1px solid #e0e0e0; border-left: 4px solid #4caf50; padding: 14px 16px; margin-bottom: 10px; border-radius: 4px; }
+      li { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #f9f9f9; border: 1px solid #e0e0e0; border-left: 4px solid #4caf50; padding: 12px 16px; margin-bottom: 10px; border-radius: 4px; }
+      li.done { border-left-color: #9e9e9e; background: #f1f1f1; }
+      li.done .todo-text { text-decoration: line-through; color: #757575; }
+      .todo-text { word-break: break-word; }
+      .mark-done-btn { padding: 6px 12px; background: #1976d2; color: #fff; border: none; border-radius: 4px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+      .mark-done-btn:hover { background: #1565c0; }
+      .done-label { color: #388e3c; font-weight: bold; font-size: 13px; white-space: nowrap; }
       .break-btn { margin-top: 20px; padding: 10px 20px; background: #d9534f; color: #fff; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; }
       .break-btn:hover { background: #c9302c; }
       footer { margin-top: 24px; color: #666; font-size: 14px; }
@@ -169,11 +175,42 @@ const server = http.createServer(async (req, res) => {
       const inputEl = document.getElementById('todo-input');
       const breakBtn = document.getElementById('break-btn');
 
+      const markDone = async (id) => {
+        const res = await fetch(TODOS_API_URL + '/' + id, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ done: true }),
+        });
+        if (res.ok) {
+          await loadTodos();
+        }
+      };
+
       const renderTodos = (todos) => {
         listEl.innerHTML = '';
         todos.forEach((todo) => {
           const li = document.createElement('li');
-          li.textContent = todo.text;
+          if (todo.done) li.classList.add('done');
+
+          const span = document.createElement('span');
+          span.className = 'todo-text';
+          span.textContent = todo.text;
+          li.appendChild(span);
+
+          if (todo.done) {
+            const label = document.createElement('span');
+            label.className = 'done-label';
+            label.textContent = 'Done';
+            li.appendChild(label);
+          } else {
+            const btn = document.createElement('button');
+            btn.className = 'mark-done-btn';
+            btn.type = 'button';
+            btn.textContent = 'Mark done';
+            btn.addEventListener('click', () => markDone(todo.id));
+            li.appendChild(btn);
+          }
+
           listEl.appendChild(li);
         });
       };

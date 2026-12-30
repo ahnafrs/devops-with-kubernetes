@@ -118,6 +118,39 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  const putMatch = req.method === 'PUT' && req.url.match(/^\/todos\/(\d+)\/?$/);
+  if (putMatch) {
+    const id = Number(putMatch[1]);
+    let body = '';
+    req.on('data', (chunk) => {
+      body += chunk.toString();
+    });
+    req.on('end', async () => {
+      try {
+        const parsed = body ? JSON.parse(body) : {};
+        const done = typeof parsed.done === 'boolean' ? parsed.done : true;
+        const result = await pool.query(
+          'UPDATE todos SET done = $1 WHERE id = $2 RETURNING id, text, done',
+          [done, id]
+        );
+        if (result.rows.length === 0) {
+          res.writeHead(404, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'Todo not found' }));
+          return;
+        }
+        const updated = result.rows[0];
+        console.log(`[${timestamp}] UPDATED todo id=${updated.id} done=${updated.done}`);
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify(updated));
+      } catch (err) {
+        console.error(`[${timestamp}] Error updating todo ${id}:`, err.message);
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Invalid request or database error' }));
+      }
+    });
+    return;
+  }
+
   res.writeHead(404, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify({ error: 'Not Found' }));
 });
