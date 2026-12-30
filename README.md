@@ -1,5 +1,8 @@
 # DevOps with Kubernetes Submissions
 
+## Configuration Repository (Exercise 4.10)
+- [devops-with-kubernetes-configs](https://github.com/ahnafrs/devops-with-kubernetes-configs)
+
 ## Exercises
 - [1.1](https://github.com/ahnafrs/devops-with-kubernetes/tree/1.1/log_output)
 - [1.2](https://github.com/ahnafrs/devops-with-kubernetes/tree/1.2/todo_app)
@@ -45,3 +48,4 @@
 - [4.7](https://github.com/ahnafrs/devops-with-kubernetes/tree/4.7/log_output)
 - [4.8](https://github.com/ahnafrs/devops-with-kubernetes/tree/4.8/todo_app)
 - [4.9](https://github.com/ahnafrs/devops-with-kubernetes/tree/4.9/project)
+- [4.10](https://github.com/ahnafrs/devops-with-kubernetes/tree/4.10/.github/workflows)
