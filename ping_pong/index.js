@@ -8,10 +8,15 @@ if (!DATABASE_URL) {
   throw new Error('DATABASE_URL environment variable is required');
 }
 
-const pool = new Pool({ connectionString: DATABASE_URL });
+const pool = new Pool({
+  connectionString: DATABASE_URL,
+  connectionTimeoutMillis: 2000,
+});
+
+let dbInitialized = false;
 
 const initDb = async () => {
-  while (true) {
+  while (!dbInitialized) {
     try {
       await pool.query(`
         CREATE TABLE IF NOT EXISTS pings (
@@ -24,8 +29,8 @@ const initDb = async () => {
         VALUES (1, 0)
         ON CONFLICT (id) DO NOTHING;
       `);
+      dbInitialized = true;
       console.log('Connected to Postgres and initialized pings table');
-      return;
     } catch (err) {
       console.error('Waiting for Postgres...', err.message);
       await new Promise((resolve) => setTimeout(resolve, 2000));
@@ -35,6 +40,18 @@ const initDb = async () => {
 
 const server = http.createServer(async (req, res) => {
   try {
+    if (req.method === 'GET' && req.url === '/healthz') {
+      if (!dbInitialized) {
+        res.writeHead(500, { 'Content-Type': 'text/plain' });
+        res.end('Database not initialized');
+        return;
+      }
+      await pool.query('SELECT 1');
+      res.writeHead(200, { 'Content-Type': 'text/plain' });
+      res.end('ok');
+      return;
+    }
+
     if (req.method === 'GET' && req.url === '/') {
       const userAgent = req.headers['user-agent'] || '';
       if (userAgent.startsWith('GoogleHC')) {
@@ -69,8 +86,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-initDb().then(() => {
-  server.listen(PORT, () => {
-    console.log(`Server started in port ${PORT}`);
-  });
+server.listen(PORT, () => {
+  console.log(`Server started in port ${PORT}`);
+  initDb();
 });

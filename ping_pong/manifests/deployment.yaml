@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: ping-pong
-          image: ahnafrs/ping-pong:3.4
+          image: ahnafrs/ping-pong:4.1
           env:
             - name: PORT
               value: "3000"
@@ -24,3 +24,9 @@ spec:
                 secretKeyRef:
                   name: ping-pong-postgres-secret
                   key: DATABASE_URL
+          readinessProbe:
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            httpGet:
+              path: /healthz
+              port: 3000

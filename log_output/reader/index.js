@@ -3,12 +3,31 @@ const fs = require('fs');
 const path = require('path');
 
 const PORT = process.env.PORT || 3000;
-const PING_PONG_URL = process.env.PING_PONG_URL || 'http://ping-pong-svc:2345/pings';
+const PING_PONG_URL = process.env.PING_PONG_URL || 'http://ping-pong-svc:80/pings';
 const MESSAGE = process.env.MESSAGE || '';
 const logPath = path.join('/usr/src/app/files', 'log.txt');
 const infoPath = path.join('/usr/src/app/config', 'information.txt');
 
 const server = http.createServer(async (req, res) => {
+  if (req.method === 'GET' && req.url === '/healthz') {
+    try {
+      const response = await fetch(PING_PONG_URL, {
+        signal: AbortSignal.timeout(3000),
+      });
+      if (!response.ok) {
+        res.writeHead(500, { 'Content-Type': 'text/plain' });
+        res.end('Ping-pong unhealthy');
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'text/plain' });
+      res.end('ok');
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'text/plain' });
+      res.end('Ping-pong unreachable');
+    }
+    return;
+  }
+
   if (req.method === 'GET' && (req.url === '/' || req.url === '/status')) {
     try {
       const logContent = fs.readFileSync(logPath, 'utf8').trim();
@@ -21,7 +40,9 @@ const server = http.createServer(async (req, res) => {
 
       let pongs = '0';
       try {
-        const response = await fetch(PING_PONG_URL);
+        const response = await fetch(PING_PONG_URL, {
+          signal: AbortSignal.timeout(3000),
+        });
         if (response.ok) {
           pongs = (await response.text()).trim();
         }
