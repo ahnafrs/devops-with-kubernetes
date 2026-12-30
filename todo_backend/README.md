@@ -1,11 +1,9 @@
-# Todo App (Kustomize + GKE)
+# Todo Backend
 
-Deployed to GKE in the `project` namespace via Kustomize (`kustomization.yaml` in repository root) and exposed with Kubernetes Gateway API (`todo-app-gateway`).
+Runs in the `project` namespace on GKE with PostgreSQL persistence, resource requests/limits, request/todo logging, and 140-character validation.
 
-## Deploy to GKE
-```bash
-kubectl create namespace project
-kubectl apply -k ..
-kubectl get gateway todo-app-gateway -n project
-```
-Access via `http://<GATEWAY-IP>/`.
+## GKE Logs Explorer (Exercise 3.12)
+
+Screenshot of GKE Cloud Logging when a new todo is created:
+
+![GKE Todo Creation Logs](./gke-todo-logs.png)
