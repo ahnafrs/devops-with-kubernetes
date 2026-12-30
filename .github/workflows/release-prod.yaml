@@ -1,0 +1,72 @@
+name: Build and update Production on Tag (GitOps)
+
+on:
+  push:
+    tags:
+      - '*'
+
+env:
+  PROJECT_ID: dwk-gke-519212
+  REGION: europe-north1
+  REPOSITORY: dwk-project
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  deploy-production:
+    name: Build, Push & Update Production Overlay
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout tagged commit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.SERVICE_ACCOUNT }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
+
+      - name: Build and push production images
+        run: |
+          for pair in "todo-app:./todo_app" "todo-backend:./todo_backend" "todo-cronjob:./todo_cronjob" "todo-backup:./todo_backup" "broadcaster:./broadcaster"; do
+            NAME="${pair%%:*}"
+            DIR="${pair#*:}"
+            IMAGE="${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/${NAME}:${{ github.ref_name }}"
+            docker build -t "$IMAGE" "$DIR"
+            docker push "$IMAGE"
+          done
+
+      - name: Install Kustomize
+        run: |
+          curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
+          sudo mv kustomize /usr/local/bin/
+
+      - name: Update production kustomization.yaml on main
+        run: |
+          git fetch origin main
+          git checkout main
+          git pull --rebase origin main
+          cd project/overlays/prod
+          kustomize edit set image \
+            PROJECT/TODO-APP=${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/todo-app:${{ github.ref_name }} \
+            PROJECT/TODO-BACKEND=${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/todo-backend:${{ github.ref_name }} \
+            PROJECT/TODO-CRONJOB=${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/todo-cronjob:${{ github.ref_name }} \
+            PROJECT/TODO-BACKUP=${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/todo-backup:${{ github.ref_name }} \
+            PROJECT/BROADCASTER=${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/broadcaster:${{ github.ref_name }}
+          cd ../../..
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add project/overlays/prod/kustomization.yaml
+          git diff --staged --quiet || git commit -m "chore(prod): release ${{ github.ref_name }} [skip ci]"
+          git push origin main
