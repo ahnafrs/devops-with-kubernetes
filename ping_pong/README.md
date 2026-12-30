@@ -1,14 +1,10 @@
-# Ping-Pong Application (Gateway API URLRewrite)
+# Ping-Pong Application (Argo Rollouts Canary)
 
-Handles ping-pong requests directly at `GET /` (with `GET /pings` for `log_output`). The Gateway API `HTTPRoute` rewrites `/pingpong` to `/` before forwarding to `ping-pong-svc`.
+Deployed in the `exercises` namespace using Argo Rollouts (`Rollout`) with a Prometheus-backed `AnalysisTemplate` (`cpu-usage-rate`) monitoring the 5-minute CPU usage rate sum of all containers in the `exercises` namespace and automatically reverting updates if CPU exceeds the threshold.
 
-## Build & Push
+## Deploy
 ```bash
-docker build -t ahnafrs/ping-pong:3.4 .
-docker push ahnafrs/ping-pong:3.4
-```
-
-## Deploy to GKE
-```bash
-kubectl apply -f manifests/deployment.yaml
+kubectl apply -f manifests/analysistemplate.yaml
+kubectl apply -f manifests/rollout.yaml
+kubectl get rollouts,analysisruns,pods -n exercises
 ```

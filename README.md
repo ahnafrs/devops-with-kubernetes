@@ -39,3 +39,4 @@
 - [4.1](https://github.com/ahnafrs/devops-with-kubernetes/tree/4.1/log_output)
 - [4.2](https://github.com/ahnafrs/devops-with-kubernetes/tree/4.2/todo_app)
 - [4.3](https://github.com/ahnafrs/devops-with-kubernetes/tree/4.3/monitoring)
+- [4.4](https://github.com/ahnafrs/devops-with-kubernetes/tree/4.4/ping_pong)
