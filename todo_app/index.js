@@ -8,8 +8,17 @@ const IMAGE_URL = process.env.IMAGE_URL;
 const IMAGE_CACHE_MINUTES = Number(process.env.IMAGE_CACHE_MINUTES);
 const TODOS_API_URL = process.env.TODOS_API_URL;
 const MAX_TODO_LENGTH = Number(process.env.MAX_TODO_LENGTH);
+const BACKEND_HEALTH_URL = process.env.BACKEND_HEALTH_URL;
 
-if (!PORT || !IMAGE_DIR || !IMAGE_URL || !IMAGE_CACHE_MINUTES || !TODOS_API_URL || !MAX_TODO_LENGTH) {
+if (
+  !PORT ||
+  !IMAGE_DIR ||
+  !IMAGE_URL ||
+  !IMAGE_CACHE_MINUTES ||
+  !TODOS_API_URL ||
+  !MAX_TODO_LENGTH ||
+  !BACKEND_HEALTH_URL
+) {
   throw new Error('Missing required environment variables from ConfigMap');
 }
 
@@ -21,6 +30,7 @@ const metaPath = path.join(IMAGE_DIR, 'image_timestamp.txt');
 fs.mkdirSync(IMAGE_DIR, { recursive: true });
 
 let isDownloading = false;
+let isHealthy = true;
 
 const downloadImage = async () => {
   if (isDownloading) return;
@@ -52,7 +62,75 @@ const isImageExpired = () => {
   }
 };
 
+const failureHtml = `<!DOCTYPE html>
+<html>
+  <head>
+    <title>System Failure</title>
+    <style>
+      body { font-family: Arial, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 80vh; background: #fff; margin: 0; }
+      .failure-box { background: #fdecea; border: 1px solid #f5c2c0; border-radius: 10px; padding: 36px 48px; text-align: center; max-width: 520px; }
+      h1 { color: #8b1e1e; margin: 0 0 12px; font-size: 32px; }
+      p { color: #a93226; margin: 0; font-size: 16px; }
+    </style>
+  </head>
+  <body>
+    <div class="failure-box">
+      <h1>System Failure</h1>
+      <p>The Todo App is currently unhealthy. Please wait for recovery.</p>
+    </div>
+  </body>
+</html>`;
+
 const server = http.createServer(async (req, res) => {
+  if (req.method === 'GET' && req.url === '/healthz') {
+    if (!isHealthy) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ status: 'unhealthy' }));
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ status: 'ok' }));
+    return;
+  }
+
+  if (req.method === 'GET' && req.url === '/ready') {
+    if (!isHealthy) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ status: 'unhealthy' }));
+      return;
+    }
+    try {
+      const response = await fetch(BACKEND_HEALTH_URL, {
+        signal: AbortSignal.timeout(3000),
+      });
+      if (!response.ok) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'backend unhealthy' }));
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ status: 'ready' }));
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ status: 'backend unreachable' }));
+    }
+    return;
+  }
+
+  if (req.method === 'POST' && req.url === '/break') {
+    isHealthy = false;
+    console.error('App has been manually broken! /healthz will now return 500.');
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ status: 'broken' }));
+    return;
+  }
+
+  if (!isHealthy) {
+    res.writeHead(503, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(failureHtml);
+    return;
+  }
+
   if (req.method === 'GET' && req.url === '/') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(`<!DOCTYPE html>
@@ -68,6 +146,8 @@ const server = http.createServer(async (req, res) => {
       .todo-form button:hover { background: #43a047; }
       ul { list-style: none; padding: 0; text-align: left; }
       li { background: #f9f9f9; border: 1px solid #e0e0e0; border-left: 4px solid #4caf50; padding: 14px 16px; margin-bottom: 10px; border-radius: 4px; }
+      .break-btn { margin-top: 20px; padding: 10px 20px; background: #d9534f; color: #fff; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; }
+      .break-btn:hover { background: #c9302c; }
       footer { margin-top: 24px; color: #666; font-size: 14px; }
     </style>
   </head>
@@ -80,12 +160,14 @@ const server = http.createServer(async (req, res) => {
     </form>
     <h2>Todos</h2>
     <ul id="todo-list"></ul>
+    <button class="break-btn" id="break-btn" type="button">Break the app</button>
     <footer>DevOps with Kubernetes 2026</footer>
     <script>
       const TODOS_API_URL = ${JSON.stringify(TODOS_API_URL)};
       const listEl = document.getElementById('todo-list');
       const formEl = document.getElementById('todo-form');
       const inputEl = document.getElementById('todo-input');
+      const breakBtn = document.getElementById('break-btn');
 
       const renderTodos = (todos) => {
         listEl.innerHTML = '';
@@ -115,6 +197,11 @@ const server = http.createServer(async (req, res) => {
           inputEl.value = '';
           await loadTodos();
         }
+      });
+
+      breakBtn.addEventListener('click', async () => {
+        await fetch('/break', { method: 'POST' });
+        window.location.reload();
       });
 
       loadTodos();

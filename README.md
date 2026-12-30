@@ -37,3 +37,4 @@
 - [3.11](https://github.com/ahnafrs/devops-with-kubernetes/tree/3.11/todo_app)
 - [3.12](https://github.com/ahnafrs/devops-with-kubernetes/tree/3.12/todo_backend)
 - [4.1](https://github.com/ahnafrs/devops-with-kubernetes/tree/4.1/log_output)
+- [4.2](https://github.com/ahnafrs/devops-with-kubernetes/tree/4.2/todo_app)

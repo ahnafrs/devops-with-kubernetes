@@ -10,4 +10,4 @@ data:
   IMAGE_CACHE_MINUTES: "10"
   TODOS_API_URL: "/todos"
   MAX_TODO_LENGTH: "140"
-  
+  BACKEND_HEALTH_URL: "http://todo-backend-svc:80/healthz"

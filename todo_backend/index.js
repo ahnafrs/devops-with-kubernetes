@@ -9,10 +9,15 @@ if (!PORT || !MAX_TODO_LENGTH || !DATABASE_URL) {
   throw new Error('Missing required environment variables (PORT, MAX_TODO_LENGTH, DATABASE_URL)');
 }
 
-const pool = new Pool({ connectionString: DATABASE_URL });
+const pool = new Pool({
+  connectionString: DATABASE_URL,
+  connectionTimeoutMillis: 2000,
+});
+
+let dbInitialized = false;
 
 const initDb = async () => {
-  while (true) {
+  while (!dbInitialized) {
     try {
       await pool.query(`
         CREATE TABLE IF NOT EXISTS todos (
@@ -21,8 +26,8 @@ const initDb = async () => {
           done BOOLEAN NOT NULL DEFAULT FALSE
         );
       `);
+      dbInitialized = true;
       console.log('Connected to Postgres and initialized todos table');
-      return;
     } catch (err) {
       console.error('Waiting for Postgres...', err.message);
       await new Promise((resolve) => setTimeout(resolve, 2000));
@@ -32,6 +37,23 @@ const initDb = async () => {
 
 const server = http.createServer(async (req, res) => {
   const timestamp = new Date().toISOString();
+
+  if (req.method === 'GET' && req.url === '/healthz') {
+    if (!dbInitialized) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ status: 'unhealthy', reason: 'db not initialized' }));
+      return;
+    }
+    try {
+      await pool.query('SELECT 1');
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ status: 'ok' }));
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ status: 'unhealthy', reason: err.message }));
+    }
+    return;
+  }
 
   if (req.method === 'GET' && req.url === '/') {
     res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -100,8 +122,7 @@ const server = http.createServer(async (req, res) => {
   res.end(JSON.stringify({ error: 'Not Found' }));
 });
 
-initDb().then(() => {
-  server.listen(PORT, () => {
-    console.log(`Todo backend started in port ${PORT}`);
-  });
+server.listen(PORT, () => {
+  console.log(`Todo backend started in port ${PORT}`);
+  initDb();
 });

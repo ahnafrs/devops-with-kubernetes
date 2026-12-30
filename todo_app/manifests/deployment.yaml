@@ -32,6 +32,19 @@ spec:
             limits:
               cpu: "200m"
               memory: "256Mi"
+          readinessProbe:
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            httpGet:
+              path: /ready
+              port: 3000
+          livenessProbe:
+            initialDelaySeconds: 15
+            periodSeconds: 5
+            failureThreshold: 3
+            httpGet:
+              path: /healthz
+              port: 3000
           volumeMounts:
             - name: todo-image-storage
               mountPath: /usr/src/app/files
