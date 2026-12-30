@@ -11,3 +11,7 @@ data:
   TODOS_API_URL: "/todos"
   MAX_TODO_LENGTH: "140"
   BACKEND_HEALTH_URL: "http://todo-backend-svc:80/healthz"
+  NATS_URL: "nats://my-nats.nats.svc.cluster.local:4222"
+  NATS_SUBJECT: "todos.events"
+  NATS_QUEUE: "broadcaster-workers"
+  WEBHOOK_URL: "https://httpbin.org/post"

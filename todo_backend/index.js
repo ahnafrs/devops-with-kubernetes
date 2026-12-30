@@ -1,9 +1,12 @@
 const http = require('http');
 const { Pool } = require('pg');
+const { connect, StringCodec } = require('nats');
 
 const PORT = process.env.PORT;
 const MAX_TODO_LENGTH = Number(process.env.MAX_TODO_LENGTH);
 const DATABASE_URL = process.env.DATABASE_URL;
+const NATS_URL = process.env.NATS_URL;
+const NATS_SUBJECT = process.env.NATS_SUBJECT || 'todos.events';
 
 if (!PORT || !MAX_TODO_LENGTH || !DATABASE_URL) {
   throw new Error('Missing required environment variables (PORT, MAX_TODO_LENGTH, DATABASE_URL)');
@@ -14,7 +17,36 @@ const pool = new Pool({
   connectionTimeoutMillis: 2000,
 });
 
+const sc = StringCodec();
+let natsConn = null;
 let dbInitialized = false;
+
+const initNats = async () => {
+  if (!NATS_URL) return;
+  while (!natsConn) {
+    try {
+      natsConn = await connect({ servers: NATS_URL, maxReconnectAttempts: -1 });
+      console.log(`Connected to NATS at ${NATS_URL}`);
+    } catch (err) {
+      console.error('Waiting for NATS...', err.message);
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+    }
+  }
+};
+
+const publishEvent = (event, todo, message) => {
+  if (!natsConn) {
+    console.warn('NATS not connected, skipping publish');
+    return;
+  }
+  try {
+    const payload = JSON.stringify({ event, todo, message });
+    natsConn.publish(NATS_SUBJECT, sc.encode(payload));
+    console.log(`Published to NATS (${NATS_SUBJECT}): ${message}`);
+  } catch (err) {
+    console.error('Failed to publish to NATS:', err.message);
+  }
+};
 
 const initDb = async () => {
   while (!dbInitialized) {
@@ -107,6 +139,7 @@ const server = http.createServer(async (req, res) => {
         );
         const newTodo = result.rows[0];
         console.log(`[${timestamp}] CREATED todo id=${newTodo.id}: "${newTodo.text}"`);
+        publishEvent('created', newTodo, `A todo was created: "${newTodo.text}" (id: ${newTodo.id})`);
         res.writeHead(201, { 'Content-Type': 'application/json; charset=utf-8' });
         res.end(JSON.stringify(newTodo));
       } catch (err) {
@@ -140,6 +173,11 @@ const server = http.createServer(async (req, res) => {
         }
         const updated = result.rows[0];
         console.log(`[${timestamp}] UPDATED todo id=${updated.id} done=${updated.done}`);
+        publishEvent(
+          'updated',
+          updated,
+          `A todo was updated: "${updated.text}" (id: ${updated.id}, done: ${updated.done})`
+        );
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
         res.end(JSON.stringify(updated));
       } catch (err) {
@@ -158,4 +196,5 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, () => {
   console.log(`Todo backend started in port ${PORT}`);
   initDb();
+  initNats();
 });
