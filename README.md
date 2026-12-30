@@ -55,3 +55,4 @@
 - [5.4](https://github.com/ahnafrs/devops-with-kubernetes/tree/5.4/wikipedia_sidecar)
 - [5.6](https://github.com/ahnafrs/devops-with-kubernetes/tree/5.6/knative)
 - [5.7](https://github.com/ahnafrs/devops-with-kubernetes/tree/5.7/ping_pong)
+- [5.8](https://github.com/ahnafrs/devops-with-kubernetes/tree/5.8/landscape)
