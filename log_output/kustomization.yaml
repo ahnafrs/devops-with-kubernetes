@@ -2,15 +2,15 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: exercises
 resources:
-  - manifests/configmap.yaml
-  - manifests/deployment.yaml
-  - manifests/service.yaml
-  - manifests/gateway.yaml
-  - manifests/route.yaml
+- manifests/configmap.yaml
+- manifests/deployment.yaml
+- manifests/service.yaml
+- manifests/gateway.yaml
+- manifests/route.yaml
 images:
-  - name: LOG-OUTPUT/WRITER
-    newName: ahnafrs/log-output-writer
-    newTag: "1.10"
-  - name: LOG-OUTPUT/READER
-    newName: ahnafrs/log-output-reader
-    newTag: "4.1"
+- name: LOG-OUTPUT/READER
+  newName: europe-north1-docker.pkg.dev/dwk-gke-519212/dwk-project/log-output-reader
+  newTag: 21a303e132b597d1f4b3603bec804219c5687b74
+- name: LOG-OUTPUT/WRITER
+  newName: europe-north1-docker.pkg.dev/dwk-gke-519212/dwk-project/log-output-writer
+  newTag: 21a303e132b597d1f4b3603bec804219c5687b74
