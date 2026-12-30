@@ -43,3 +43,4 @@
 - [4.5](https://github.com/ahnafrs/devops-with-kubernetes/tree/4.5/todo_backend)
 - [4.6](https://github.com/ahnafrs/devops-with-kubernetes/tree/4.6/broadcaster)
 - [4.7](https://github.com/ahnafrs/devops-with-kubernetes/tree/4.7/log_output)
+- [Exercise 4.8](https://github.com/ahnafrs/devops-with-kubernetes/tree/4.8/todo_app)

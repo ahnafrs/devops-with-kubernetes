@@ -1,98 +1,98 @@
-name: Release project
+name: Build and update todo project manifests (GitOps)
 
 on:
   push:
     branches:
-      - '**'
-
-permissions:
-  contents: read
-  id-token: write
+      - main
+    paths:
+      - 'todo_app/**'
+      - 'todo_backend/**'
+      - 'todo_cronjob/**'
+      - 'todo_backup/**'
+      - 'broadcaster/**'
+      - '.github/workflows/main.yaml'
 
 env:
-  PROJECT_ID: ${{ secrets.GKE_PROJECT }}
-  GKE_CLUSTER: dwk-cluster
-  GKE_ZONE: europe-north1-b
-  REGISTRY: europe-north1-docker.pkg.dev
+  PROJECT_ID: dwk-gke-519212
+  REGION: europe-north1
   REPOSITORY: dwk-project
-  BRANCH: ${{ github.ref_name }}
+
+permissions:
+  contents: write
+  id-token: write
 
 jobs:
-  build-publish-deploy:
-    name: Build, Publish and Deploy
+  build-and-update-manifests:
+    name: Build, Push & Update Kustomize
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Determine target namespace
-        run: |
-          if [ "$BRANCH" = "main" ]; then
-            echo "TARGET_NAMESPACE=project" >> $GITHUB_ENV
-          else
-            echo "TARGET_NAMESPACE=$BRANCH" >> $GITHUB_ENV
-          fi
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v3
+        uses: google-github-actions/auth@v2
         with:
-          workload_identity_provider: "${{ secrets.WORKLOAD_IDENTITY_PROVIDER }}"
-          service_account: "${{ secrets.SERVICE_ACCOUNT }}"
+          workload_identity_provider: ${{ secrets.WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.SERVICE_ACCOUNT }}
 
       - name: Set up Cloud SDK
-        uses: google-github-actions/setup-gcloud@v3
+        uses: google-github-actions/setup-gcloud@v2
 
       - name: Configure Docker for Artifact Registry
-        run: gcloud --quiet auth configure-docker $REGISTRY
+        run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
 
-      - name: Get GKE credentials
-        uses: google-github-actions/get-gke-credentials@v3
-        with:
-          cluster_name: "${{ env.GKE_CLUSTER }}"
-          project_id: "${{ env.PROJECT_ID }}"
-          location: "${{ env.GKE_ZONE }}"
-
-      - name: Form image tags
+      - name: Build and push todo-app
         run: |
-          echo "TODO_APP_IMAGE=$REGISTRY/$PROJECT_ID/$REPOSITORY/todo-app:$BRANCH-$GITHUB_SHA" >> $GITHUB_ENV
-          echo "TODO_BACKEND_IMAGE=$REGISTRY/$PROJECT_ID/$REPOSITORY/todo-backend:$BRANCH-$GITHUB_SHA" >> $GITHUB_ENV
-          echo "TODO_CRONJOB_IMAGE=$REGISTRY/$PROJECT_ID/$REPOSITORY/todo-cronjob:$BRANCH-$GITHUB_SHA" >> $GITHUB_ENV
-          echo "TODO_BACKUP_IMAGE=$REGISTRY/$PROJECT_ID/$REPOSITORY/todo-backup:$BRANCH-$GITHUB_SHA" >> $GITHUB_ENV
-          echo "BROADCASTER_IMAGE=$REGISTRY/$PROJECT_ID/$REPOSITORY/broadcaster:$BRANCH-$GITHUB_SHA" >> $GITHUB_ENV
+          IMAGE="${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/todo-app:${{ github.sha }}"
+          docker build -t "$IMAGE" ./todo_app
+          docker push "$IMAGE"
 
-      - name: Build images
+      - name: Build and push todo-backend
         run: |
-          docker build --tag $TODO_APP_IMAGE ./todo_app
-          docker build --tag $TODO_BACKEND_IMAGE ./todo_backend
-          docker build --tag $TODO_CRONJOB_IMAGE ./todo_cronjob
-          docker build --tag $TODO_BACKUP_IMAGE ./todo_backup
-          docker build --tag $BROADCASTER_IMAGE ./broadcaster
+          IMAGE="${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/todo-backend:${{ github.sha }}"
+          docker build -t "$IMAGE" ./todo_backend
+          docker push "$IMAGE"
 
-      - name: Publish images
+      - name: Build and push todo-cronjob
         run: |
-          docker push $TODO_APP_IMAGE
-          docker push $TODO_BACKEND_IMAGE
-          docker push $TODO_CRONJOB_IMAGE
-          docker push $TODO_BACKUP_IMAGE
-          docker push $BROADCASTER_IMAGE
+          IMAGE="${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/todo-cronjob:${{ github.sha }}"
+          docker build -t "$IMAGE" ./todo_cronjob
+          docker push "$IMAGE"
 
-      - name: Set up Kustomize
-        uses: imranismail/setup-kustomize@v3
-
-      - name: Deploy to GKE
+      - name: Build and push todo-backup
         run: |
-          kubectl create namespace "$TARGET_NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
-          kubectl config set-context --current --namespace="$TARGET_NAMESPACE"
-          kustomize edit set namespace "$TARGET_NAMESPACE"
-          kustomize edit set image PROJECT/TODO-APP=$TODO_APP_IMAGE
-          kustomize edit set image PROJECT/TODO-BACKEND=$TODO_BACKEND_IMAGE
-          kustomize edit set image PROJECT/TODO-CRONJOB=$TODO_CRONJOB_IMAGE
-          kustomize edit set image PROJECT/TODO-BACKUP=$TODO_BACKUP_IMAGE
-          kustomize edit set image PROJECT/BROADCASTER=$BROADCASTER_IMAGE
-          kustomize build . | kubectl apply -f -
-          kubectl rollout status statefulset/todo-postgres-ss -n "$TARGET_NAMESPACE"
-          kubectl rollout status deployment/todo-backend-dep -n "$TARGET_NAMESPACE"
-          kubectl rollout status deployment/todo-app-dep -n "$TARGET_NAMESPACE"
-          kubectl rollout status deployment/broadcaster-dep -n "$TARGET_NAMESPACE"
-          kubectl get gateway,svc,pods,cronjobs -n "$TARGET_NAMESPACE"
+          IMAGE="${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/todo-backup:${{ github.sha }}"
+          docker build -t "$IMAGE" ./todo_backup
+          docker push "$IMAGE"
+
+      - name: Build and push broadcaster
+        run: |
+          IMAGE="${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/broadcaster:${{ github.sha }}"
+          docker build -t "$IMAGE" ./broadcaster
+          docker push "$IMAGE"
+
+      - name: Install Kustomize
+        run: |
+          curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
+          sudo mv kustomize /usr/local/bin/
+
+      - name: Update root kustomization.yaml
+        run: |
+          kustomize edit set image \
+            PROJECT/TODO-APP=${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/todo-app:${{ github.sha }} \
+            PROJECT/TODO-BACKEND=${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/todo-backend:${{ github.sha }} \
+            PROJECT/TODO-CRONJOB=${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/todo-cronjob:${{ github.sha }} \
+            PROJECT/TODO-BACKUP=${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/todo-backup:${{ github.sha }} \
+            PROJECT/BROADCASTER=${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/broadcaster:${{ github.sha }}
+
+      - name: Commit and push updated kustomization.yaml
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add kustomization.yaml
+          git diff --staged --quiet || git commit -m "chore(gitops): update project images to ${{ github.sha }} [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main
