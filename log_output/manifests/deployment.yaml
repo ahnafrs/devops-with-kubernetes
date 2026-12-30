@@ -12,6 +12,7 @@ spec:
     metadata:
       labels:
         app: log-output
+        version: v1
     spec:
       volumes:
         - name: shared-log
@@ -24,31 +25,46 @@ spec:
                 path: information.txt
       containers:
         - name: log-output-writer
-          image: LOG-OUTPUT/WRITER
+          image: ahnafrs/log-output-writer:1.10
           volumeMounts:
             - name: shared-log
               mountPath: /usr/src/app/files
+          resources:
+            requests:
+              cpu: "20m"
+              memory: "32Mi"
+            limits:
+              cpu: "100m"
+              memory: "64Mi"
         - name: log-output-reader
-          image: LOG-OUTPUT/READER
+          image: ahnafrs/log-output-reader:5.3
+          ports:
+            - containerPort: 3000
           env:
-            - name: PORT
-              value: "3000"
-            - name: PING_PONG_URL
-              value: "http://ping-pong-svc:80/pings"
             - name: MESSAGE
               valueFrom:
                 configMapKeyRef:
                   name: log-output-config
                   key: MESSAGE
+            - name: PING_PONG_URL
+              value: "http://ping-pong-svc/pings"
+            - name: GREETER_URL
+              value: "http://greeter-svc"
           readinessProbe:
-            initialDelaySeconds: 5
-            periodSeconds: 5
             httpGet:
               path: /healthz
               port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 5
           volumeMounts:
             - name: shared-log
               mountPath: /usr/src/app/files
             - name: config-volume
-              mountPath: /usr/src/app/config
-              readOnly: true
+              mountPath: /etc/config
+          resources:
+            requests:
+              cpu: "20m"
+              memory: "32Mi"
+            limits:
+              cpu: "100m"
+              memory: "64Mi"
