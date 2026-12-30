@@ -50,3 +50,4 @@
 - [4.9](https://github.com/ahnafrs/devops-with-kubernetes/tree/4.9/project)
 - [4.10](https://github.com/ahnafrs/devops-with-kubernetes/tree/4.10/.github/workflows)
 - [5.1](https://github.com/ahnafrs/devops-with-kubernetes/tree/5.1/dummysite)
+- [5.2](https://github.com/ahnafrs/devops-with-kubernetes/tree/5.2/istio)
