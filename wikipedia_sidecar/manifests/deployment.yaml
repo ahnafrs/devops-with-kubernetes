@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wikipedia-dep
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: wikipedia
+  template:
+    metadata:
+      labels:
+        app: wikipedia
+    spec:
+      volumes:
+        - name: www-data
+          emptyDir: {}
+      initContainers:
+        - name: fetch-kubernetes-wiki
+          image: alpine/curl:latest
+          command:
+            - /bin/sh
+            - -c
+            - |
+              echo "Fetching initial Kubernetes Wikipedia page..."
+              curl -sL -A "DevOpsWithKubernetes/1.0 (https://courses.mooc.fi)" \
+                https://en.wikipedia.org/wiki/Kubernetes \
+                -o /usr/share/nginx/html/index.html
+              echo "Initial Wikipedia page saved!"
+          volumeMounts:
+            - name: www-data
+              mountPath: /usr/share/nginx/html
+          resources:
+            requests:
+              cpu: "20m"
+              memory: "32Mi"
+            limits:
+              cpu: "100m"
+              memory: "64Mi"
+      containers:
+        - name: nginx
+          image: nginx:alpine
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: www-data
+              mountPath: /usr/share/nginx/html
+          resources:
+            requests:
+              cpu: "20m"
+              memory: "32Mi"
+            limits:
+              cpu: "100m"
+              memory: "64Mi"
+        - name: wikipedia-sidecar
+          image: alpine/curl:latest
+          command:
+            - /bin/sh
+            - -c
+            - |
+              while true; do
+                WAIT_SEC=$(awk 'BEGIN{srand(); print int(300 + rand() * 601)}')
+                echo "Sleeping for ${WAIT_SEC} seconds before fetching a random Wikipedia page..."
+                sleep "${WAIT_SEC}"
+                echo "Fetching random Wikipedia page..."
+                curl -sL -A "DevOpsWithKubernetes/1.0 (https://courses.mooc.fi)" \
+                  https://en.wikipedia.org/wiki/Special:Random \
+                  -o /usr/share/nginx/html/index.html.tmp && \
+                  mv /usr/share/nginx/html/index.html.tmp /usr/share/nginx/html/index.html
+                echo "Updated index.html with a new random Wikipedia page!"
+              done
+          volumeMounts:
+            - name: www-data
+              mountPath: /usr/share/nginx/html
+          resources:
+            requests:
+              cpu: "20m"
+              memory: "32Mi"
+            limits:
+              cpu: "100m"
+              memory: "64Mi"

@@ -52,3 +52,4 @@
 - [5.1](https://github.com/ahnafrs/devops-with-kubernetes/tree/5.1/dummysite)
 - [5.2](https://github.com/ahnafrs/devops-with-kubernetes/tree/5.2/istio)
 - [5.3](https://github.com/ahnafrs/devops-with-kubernetes/tree/5.3/greeter)
+- [5.4](https://github.com/ahnafrs/devops-with-kubernetes/tree/5.4/wikipedia_sidecar)
