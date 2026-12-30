@@ -1,0 +1,67 @@
+name: GitOps release log_output
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'log_output/writer/**'
+      - 'log_output/reader/**'
+
+permissions:
+  contents: write
+  id-token: write
+
+env:
+  PROJECT_ID: ${{ secrets.GKE_PROJECT }}
+  REGISTRY: europe-north1-docker.pkg.dev
+  REPOSITORY: dwk-project
+
+jobs:
+  build-and-update-manifests:
+    name: Build Images and Update Kustomize
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: "${{ secrets.WORKLOAD_IDENTITY_PROVIDER }}"
+          service_account: "${{ secrets.SERVICE_ACCOUNT }}"
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v3
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud --quiet auth configure-docker $REGISTRY
+
+      - name: Form image tags
+        run: |
+          echo "WRITER_IMAGE=$REGISTRY/$PROJECT_ID/$REPOSITORY/log-output-writer:$GITHUB_SHA" >> $GITHUB_ENV
+          echo "READER_IMAGE=$REGISTRY/$PROJECT_ID/$REPOSITORY/log-output-reader:$GITHUB_SHA" >> $GITHUB_ENV
+
+      - name: Build and push images
+        run: |
+          docker build --tag $WRITER_IMAGE ./log_output/writer
+          docker push $WRITER_IMAGE
+          docker build --tag $READER_IMAGE ./log_output/reader
+          docker push $READER_IMAGE
+
+      - name: Set up Kustomize
+        uses: imranismail/setup-kustomize@v3
+
+      - name: Update log_output/kustomization.yaml
+        working-directory: log_output
+        run: |
+          kustomize edit set image LOG-OUTPUT/WRITER=$WRITER_IMAGE
+          kustomize edit set image LOG-OUTPUT/READER=$READER_IMAGE
+
+      - name: Commit kustomization.yaml to GitHub
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add log_output/kustomization.yaml
+          git diff --staged --quiet || (git commit -m "Release log_output ${{ github.sha }} [skip ci]" && git push)

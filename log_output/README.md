@@ -1,10 +1,9 @@
-# Log Output (GKE Gateway API + URLRewrite)
+# Log Output (GitOps with ArgoCD)
 
-Shares `log-output-gateway` with `ping_pong`. The `HTTPRoute` rewrites `/pingpong` to `/` for `ping-pong-svc` and routes `/` to `log-output-svc`.
+Managed via GitOps using ArgoCD (`argocd/application.yaml`) pointing to `log_output/kustomization.yaml`. Commits to `log_output/writer/**` or `log_output/reader/**` trigger `.github/workflows/log-output-gitops.yaml` to build/push images to Artifact Registry and commit the updated image tags back to `log_output/kustomization.yaml`, which ArgoCD automatically syncs to the `exercises` namespace.
 
-## Deploy to GKE
+## Register in ArgoCD
 ```bash
-kubectl apply -f manifests/route.yaml
-kubectl get gateway log-output-gateway -n exercises
+kubectl apply -n argocd -f argocd/application.yaml
+kubectl get applications -n argocd
 ```
-Access `log_output` at `http://<GATEWAY-IP>/` and `ping_pong` at `http://<GATEWAY-IP>/pingpong`.

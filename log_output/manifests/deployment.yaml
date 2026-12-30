@@ -24,12 +24,12 @@ spec:
                 path: information.txt
       containers:
         - name: log-output-writer
-          image: ahnafrs/log-output-writer:1.10
+          image: LOG-OUTPUT/WRITER
           volumeMounts:
             - name: shared-log
               mountPath: /usr/src/app/files
         - name: log-output-reader
-          image: ahnafrs/log-output-reader:4.1
+          image: LOG-OUTPUT/READER
           env:
             - name: PORT
               value: "3000"
