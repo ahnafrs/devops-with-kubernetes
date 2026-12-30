@@ -54,3 +54,4 @@
 - [5.3](https://github.com/ahnafrs/devops-with-kubernetes/tree/5.3/greeter)
 - [5.4](https://github.com/ahnafrs/devops-with-kubernetes/tree/5.4/wikipedia_sidecar)
 - [5.6](https://github.com/ahnafrs/devops-with-kubernetes/tree/5.6/knative)
+- [5.7](https://github.com/ahnafrs/devops-with-kubernetes/tree/5.7/ping_pong)
